@@ -1,0 +1,159 @@
+import { create } from 'zustand';
+import { subscribeWithSelector } from 'zustand/middleware';
+import { WorldConfiguration, Extension, Level, Cluster, ClusterParameters, GeneralParameters, LevelParameters } from '../types/WorldTypes';
+
+interface WorldState {
+  configuration: WorldConfiguration | null;
+  isConfigPanelOpen: boolean;
+  selectedLevel: number;
+  selectedCluster: string | null;
+  isGenerating: boolean;
+  
+  // Actions
+  setConfiguration: (config: WorldConfiguration) => void;
+  updateGeneralParameters: (params: Partial<GeneralParameters>) => void;
+  updateLevelParameters: (levelIndex: number, params: Partial<LevelParameters>) => void;
+  updateClusterParameters: (clusterId: string, params: Partial<ClusterParameters>) => void;
+  toggleConfigPanel: () => void;
+  setSelectedLevel: (level: number) => void;
+  setSelectedCluster: (clusterId: string | null) => void;
+  freezeWorld: () => void;
+  generateNewWorld: () => void;
+  setIsGenerating: (generating: boolean) => void;
+}
+
+const createDefaultConfiguration = (): WorldConfiguration => ({
+  extension: {
+    id: crypto.randomUUID(),
+    levels: Array.from({ length: 5 }, (_, i) => ({
+      uuid: crypto.randomUUID(),
+      name: `Level ${i + 1}`,
+      levelType: {
+        uuid: crypto.randomUUID(),
+        name: 'Mixed',
+        type: 'shape' as const
+      },
+      clusters: [],
+      levelParameters: {
+        enabled: true,
+        sourceFolder: '',
+        llmPrompt: 'Generate a beautiful abstract image with vibrant colors',
+        apiRequestKeywords: 'abstract, colorful, artistic'
+      }
+    })),
+    generalParameters: {
+      pagePaddingPercent: 10
+    }
+  },
+  timestamp: Date.now(),
+  frozen: false
+});
+
+export const useWorldState = create<WorldState>()(
+  subscribeWithSelector((set, get) => ({
+    configuration: createDefaultConfiguration(),
+    isConfigPanelOpen: true,
+    selectedLevel: 0,
+    selectedCluster: null,
+    isGenerating: false,
+
+    setConfiguration: (config) => set({ configuration: config }),
+
+    updateGeneralParameters: (params) => set((state) => {
+      if (!state.configuration) return {};
+      return {
+        configuration: {
+          ...state.configuration,
+          extension: {
+            ...state.configuration.extension,
+            generalParameters: {
+              ...state.configuration.extension.generalParameters,
+              ...params
+            }
+          }
+        }
+      };
+    }),
+
+    updateLevelParameters: (levelIndex, params) => set((state) => {
+      if (!state.configuration) return {};
+      const levels = [...state.configuration.extension.levels];
+      levels[levelIndex] = {
+        ...levels[levelIndex],
+        levelParameters: {
+          ...levels[levelIndex].levelParameters,
+          ...params
+        }
+      };
+      return {
+        configuration: {
+          ...state.configuration,
+          extension: {
+            ...state.configuration.extension,
+            levels
+          }
+        }
+      };
+    }),
+
+    updateClusterParameters: (clusterId, params) => set((state) => {
+      if (!state.configuration) return {};
+      // Deep clone and update cluster parameters
+      const updateClusterInLevel = (clusters: Cluster[]): Cluster[] => {
+        return clusters.map(cluster => {
+          if (cluster.uuid === clusterId) {
+            return {
+              ...cluster,
+              clusterParameters: {
+                ...cluster.clusterParameters,
+                ...params
+              }
+            };
+          }
+          return {
+            ...cluster,
+            clusters: updateClusterInLevel(cluster.clusters)
+          };
+        });
+      };
+
+      const levels = state.configuration.extension.levels.map(level => ({
+        ...level,
+        clusters: updateClusterInLevel(level.clusters)
+      }));
+
+      return {
+        configuration: {
+          ...state.configuration,
+          extension: {
+            ...state.configuration.extension,
+            levels
+          }
+        }
+      };
+    }),
+
+    toggleConfigPanel: () => set((state) => ({ isConfigPanelOpen: !state.isConfigPanelOpen })),
+
+    setSelectedLevel: (level) => set({ selectedLevel: level }),
+
+    setSelectedCluster: (clusterId) => set({ selectedCluster: clusterId }),
+
+    freezeWorld: () => set((state) => {
+      if (!state.configuration) return {};
+      return {
+        configuration: {
+          ...state.configuration,
+          frozen: true,
+          timestamp: Date.now()
+        }
+      };
+    }),
+
+    generateNewWorld: () => set((state) => ({
+      configuration: createDefaultConfiguration()
+    })),
+
+    setIsGenerating: (generating) => set({ isGenerating: generating })
+  }))
+);

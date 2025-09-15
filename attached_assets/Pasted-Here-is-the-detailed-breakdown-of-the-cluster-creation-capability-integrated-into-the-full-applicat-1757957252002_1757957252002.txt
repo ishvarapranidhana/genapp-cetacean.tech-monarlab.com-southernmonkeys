@@ -1,0 +1,85 @@
+Here is the detailed breakdown of the cluster creation capability, integrated into the full application specifications.
+
+World Weaver is an interactive, web-based generative art tool that allows users to create and manipulate abstract 3D scenes in real-time. Users can adjust a wide range of parameters, such as object count, color, and distribution, to "weave" unique visual worlds. The application will leverage AI to introduce emergent complexity and will provide a high degree of user control through a dynamic and intuitive interface.
+
+Frontend Framework: Next.js with React (App Router)
+3D Rendering: Three.js
+UI Components: ShadCN UI
+Styling: Tailwind CSS
+State Management: React Hooks (useState, useEffect, etc.)
+Generative AI: Genkit
+Animation: TWEEN.js
+The application will be organized into the following key directories:
+
+src/app/: Contains the main entry point (page.tsx) and global layout (layout.tsx).
+src/components/world-weaver/: Houses the primary application components, such as the 3D canvas and control panels.
+src/components/ui/: Contains the ShadCN UI components used throughout the app.
+src/lib/: Includes core data structures (world-config.ts), utility functions, and hooks.
+src/ai/: Will contain all Genkit flows and AI-related logic for future features.
+4.1. The 3D Scene (ThreeCanvas.tsx)
+
+This is the central component where the 3D world is rendered.
+
+Renderer: A THREE.WebGLRenderer will be used for high-performance rendering. It will be configured to support shadows and preserve the drawing buffer for capturing images.
+Scene: A THREE.Scene will contain all objects, lights, and helpers.
+Camera: A THREE.OrthographicCamera will be used to create a non-perspective, stylized view. The camera's frustum (viewable area) will dynamically adjust to ensure all rendered objects fit within the frame.
+Controls: OrbitControls will be implemented to allow users to pan, zoom, and rotate the camera around the scene.
+Lighting: The scene will be lit by a combination of AmbientLight for base illumination and multiple DirectionalLight sources to create depth and cast shadows.
+Helpers: A GridHelper will provide a ground plane for spatial reference, and an AxesHelper will show the X, Y, and Z axes during development.
+4.2. World Configuration (world-config.ts)
+
+A comprehensive TypeScript interface, WorldConfig, will define the entire state of the 3D world. This centralized data structure will be the single source of truth for rendering.
+
+Global Settings: Control for global ambient light, background color (including animated gradients), and inter-cluster separation.
+Level Settings: The configuration will support multiple "levels" or "layers" of objects. Each level acts as a self-contained cluster. Each level will have its own set of parameters:
+enabled: A boolean to toggle the visibility of the entire layer.
+objectCount: The number of objects in the layer.
+clusterRadius: The radius within which objects are distributed.
+objectSeparation & separationMode: Defines how far apart objects are and in what pattern (e.g., 'random', 'linear').
+verticalScatter: The degree of random vertical displacement.
+objectConfig: A detailed configuration for the objects within that level, including their type (glass, planet), color, and scale.
+4.3. Configuration Panel (ConfigPanel.tsx)
+
+This is the primary user interface for manipulating the WorldConfig.
+
+Structure: It will be housed within a collapsible sidebar (SidebarProvider).
+Controls: The panel will feature a variety of controls from ShadCN UI, including sliders, color pickers, switches, and accordions to provide an intuitive way to modify every parameter in the WorldConfig.
+Organization: Global settings will be grouped at the top. Each level's settings will be nested within its own collapsible AccordionItem for clarity.
+Actions:
+"Capture": A button to capture the current state of the canvas as a PNG image.
+"Freeze World": A button to serialize the current WorldConfig to the console, simulating a save action.
+4.4. Debugging Tools (DebugPanel.tsx)
+
+To facilitate development and provide insight into the scene graph, a floating debug panel will be created.
+
+Functionality: It will be a collapsible card positioned at the corner of the screen.
+Object Log: When expanded, it will display a list of every object currently rendered in the scene, grouped by layer, showing each object's unique ID (uuid).
+Layer Toggles: It will include switches to independently toggle the visibility of each layer, providing a quick way to isolate and inspect different parts of the scene.
+4.5. Cluster Creation and Management (Detailed Explanation)
+
+The "cluster" system is the architectural foundation for creating complex, layered scenes. It is not a distinct component but rather an emergent behavior that arises from the interaction between the WorldConfig and the rendering logic in ThreeCanvas.tsx.
+
+Concept: Each "level" defined in the WorldConfig corresponds to a "cluster" of objects in the 3D scene. A cluster is a collection of objects that share a common set of generative rules (like object type, color, and count) and a common spatial origin point.
+
+Inter-Cluster Placement: The placement of these clusters relative to each other is governed by a simple, powerful rule: they are arranged in a circle around the world's origin (0, 0, 0).
+
+The system first identifies how many levels are currently enabled in the ConfigPanel.
+It then arranges these enabled clusters evenly around a circle on the X-Z plane (the "ground").
+The radius of this circle is controlled by the Cluster Separation slider in the Global Settings. A value of 0 places all clusters at the center, causing them to overlap. Increasing the value pushes the clusters apart, giving each its own distinct space.
+Intra-Cluster Generation: Once a cluster's center point is determined, the objects within that cluster are generated around it.
+
+The Object Count slider determines how many objects are created.
+The Cluster Radius slider defines the maximum horizontal distance from the cluster's center that an object can be placed.
+The Separation Mode ('Random' or 'Linear') and Object Separation sliders control the density and pattern of the objects within this radius.
+The Vertical Scatter slider adds randomness to the Y-axis position, creating vertical depth within the cluster.
+Dynamic and Emergent Behavior: This two-tiered system allows for complex visual results from simple inputs. For example:
+
+You could have two enabled levels: one with many small, tightly packed blue objects, and another with a few large, scattered red objects. The Cluster Separation slider would control how far apart these two distinct groups are from each other.
+Enabling a third level would dynamically re-calculate the positions of all three clusters, placing them at the vertices of an equilateral triangle. Disabling a level would cause the remaining clusters to automatically reposition themselves.
+This architecture makes the entire world feel like a single, cohesive system that responds fluidly to user input.
+On initial load, page.tsx will generate a randomized WorldConfig to ensure a unique scene for each visit.
+The config state is passed down as props to both the ThreeCanvas and the ConfigPanel.
+The ConfigPanel renders the UI controls based on the current config. When a user changes a value (e.g., moves a slider), it calls the onConfigChange callback to update the state in page.tsx.
+The state update triggers a re-render. ThreeCanvas receives the new config object.
+Inside ThreeCanvas, a useEffect hook compares the new config with the previous one and applies the changes to the Three.js scene. It will intelligently add, remove, or tween objects to their new positions and update materials without recreating the entire scene from scratch.
+The ThreeCanvas will also feed the list of rendered objects back up to page.tsx to be displayed in the DebugPanel.
