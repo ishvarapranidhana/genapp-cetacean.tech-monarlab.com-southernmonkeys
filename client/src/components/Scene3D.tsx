@@ -3,6 +3,18 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment, PerspectiveCamera, Grid, Stats } from '@react-three/drei';
 import * as THREE from 'three';
 import { useWorldState } from '../stores/useWorldState';
+
+// WebGL capability detection for sandboxed environments
+const isWebGLAvailable = () => {
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    return !!context;
+  } catch (e) {
+    console.warn('WebGL not available:', e);
+    return false;
+  }
+};
 import { ClusterVisualization } from './ClusterVisualization';
 
 // Enhanced lighting component for brilliant liquid plastic materials
@@ -24,20 +36,11 @@ const LiquidPlasticLighting: React.FC = () => {
       {/* Enhanced ambient lighting */}
       <ambientLight intensity={0.4} color="#f8fafc" />
       
-      {/* Primary directional light with subtle animation */}
+      {/* Primary directional light - optimized for sandboxed environments */}
       <directionalLight 
         ref={lightRef}
         position={[12, 20, 8]} 
-        intensity={1.5} 
-        castShadow
-        shadow-mapSize-width={4096}
-        shadow-mapSize-height={4096}
-        shadow-camera-far={60}
-        shadow-camera-left={-30}
-        shadow-camera-right={30}
-        shadow-camera-top={30}
-        shadow-camera-bottom={-30}
-        shadow-bias={-0.0001}
+        intensity={1.5}
       />
       
       {/* Accent lights for brilliant plastic reflections */}
@@ -45,16 +48,13 @@ const LiquidPlasticLighting: React.FC = () => {
       <pointLight position={[20, -8, 15]} intensity={0.8} color="#06b6d4" />
       <pointLight position={[0, 25, 0]} intensity={0.6} color="#f59e0b" />
       
-      {/* Rim lighting for depth */}
+      {/* Rim lighting for depth - no shadows for performance */}
       <spotLight
         position={[0, 30, 20]}
         angle={0.8}
         penumbra={0.6}
         intensity={0.7}
         color="#ffffff"
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
       />
     </>
   );
@@ -147,18 +147,35 @@ const Scene: React.FC = () => {
 };
 
 export const Scene3D: React.FC = () => {
+  // WebGL capability check for sandboxed environments
+  if (!isWebGLAvailable()) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-900 to-black text-white">
+        <div className="text-center p-8">
+          <h2 className="text-2xl font-bold mb-4">WebGL Not Available</h2>
+          <p className="text-gray-400">Your browser or environment doesn't support WebGL.</p>
+          <p className="text-gray-400 mt-2">Please try refreshing the page or using a different browser.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full h-full">
       <Canvas
-        shadows="soft"
         camera={{ position: [25, 18, 25], fov: 50 }}
+        dpr={[1, 1]}
         gl={{
           antialias: true,
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.4,
-          shadowMap: { enabled: true, type: THREE.PCFSoftShadowMap } as any,
-          pixelRatio: Math.min(window.devicePixelRatio, 2),
-          alpha: false
+          alpha: false,
+          powerPreference: 'high-performance'
+        }}
+        onCreated={({ gl }) => {
+          // Configure renderer after creation for better compatibility
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.4;
+          gl.shadowMap.enabled = false; // Start with shadows disabled
+          gl.setClearColor('#000011', 1);
         }}
       >
         <PerspectiveCamera makeDefault position={[25, 18, 25]} fov={50} />

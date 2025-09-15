@@ -158,9 +158,46 @@ export const useWorldState = create<WorldState>()(
       };
     }),
 
-    generateNewWorld: () => set((state) => ({
-      configuration: createDefaultConfiguration()
-    })),
+    generateNewWorld: () => set((state) => {
+      const newConfig = createDefaultConfiguration();
+      
+      // Auto-populate with initial clusters for enabled levels
+      const updatedLevels = newConfig.extension.levels.map((level, index) => {
+        if (level.levelParameters.enabled) {
+          const defaultParams = {
+            minProximityBetweenInkexObjects: 2,
+            maxProximityBetweenInkexObjects: 5,
+            minProximityBetweenClusters: 8,
+            maxProximityBetweenClusters: 15,
+            isRotationHomogeneous: false,
+            minObjectsPerCluster: 3,
+            maxObjectsPerCluster: 8,
+            minObjectsPerSubCluster: 1,
+            maxObjectsPerSubCluster: 3
+          };
+          
+          const clusters = clusterGenerator.generateClustersForLevel(
+            defaultParams,
+            3, // 3 clusters per level
+            index,
+            Math.max(5, Math.min(50, state.clusterSeparation)) // Clamp to 5-50 range
+          );
+          return { ...level, clusters };
+        }
+        return level;
+      });
+      
+      return {
+        configuration: {
+          ...newConfig,
+          extension: {
+            ...newConfig.extension,
+            levels: updatedLevels
+          },
+          timestamp: Date.now()
+        }
+      };
+    }),
 
     setIsGenerating: (generating) => set({ isGenerating: generating }),
 

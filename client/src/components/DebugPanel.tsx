@@ -8,7 +8,7 @@ import { ChevronDown, Bug, Eye, EyeOff, Layers } from 'lucide-react';
 import { useWorldState } from '../stores/useWorldState';
 
 export const DebugPanel: React.FC = () => {
-  const { configuration, updateLevelParameters } = useWorldState();
+  const { configuration, updateLevelParameters, regenerateWithCircularClusters } = useWorldState();
   const [isOpen, setIsOpen] = useState(false);
 
   if (!configuration) return null;
@@ -79,9 +79,11 @@ export const DebugPanel: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <Switch
                           checked={level.levelParameters.enabled}
-                          onCheckedChange={(enabled) => 
-                            updateLevelParameters(index, { enabled })
-                          }
+                          onCheckedChange={(enabled) => {
+                            updateLevelParameters(index, { enabled });
+                            // Trigger circular regeneration when level visibility changes
+                            setTimeout(() => regenerateWithCircularClusters(), 100);
+                          }}
                         />
                         {level.levelParameters.enabled ? (
                           <Eye className="w-3 h-3 text-green-400" />

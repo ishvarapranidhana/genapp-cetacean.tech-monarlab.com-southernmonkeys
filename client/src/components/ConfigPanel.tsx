@@ -8,7 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, Settings, Snowflake, Shuffle } from 'lucide-react';
+import { ChevronDown, Settings, Snowflake, Shuffle, Camera, Download } from 'lucide-react';
 import { useWorldState } from '../stores/useWorldState';
 import { clusterGenerator } from '../utils/clusterGenerator';
 
@@ -19,6 +19,8 @@ export const ConfigPanel: React.FC = () => {
     selectedLevel,
     selectedCluster,
     isGenerating,
+    clusterSeparation,
+    animationSpeed,
     updateGeneralParameters,
     updateLevelParameters,
     updateClusterParameters,
@@ -27,7 +29,10 @@ export const ConfigPanel: React.FC = () => {
     freezeWorld,
     generateNewWorld,
     setIsGenerating,
-    setConfiguration
+    setConfiguration,
+    setClusterSeparation,
+    setAnimationSpeed,
+    regenerateWithCircularClusters
   } = useWorldState();
 
   if (!configuration) return null;
@@ -54,7 +59,8 @@ export const ConfigPanel: React.FC = () => {
         const newClusters = clusterGenerator.generateClustersForLevel(
           defaultClusterParams, 
           3, 
-          selectedLevel
+          selectedLevel,
+          clusterSeparation // Use global cluster separation
         );
         
         // Update the configuration with new clusters
@@ -111,6 +117,46 @@ export const ConfigPanel: React.FC = () => {
     }
   };
 
+  function handleCapture() {
+    // Canvas capture functionality  
+    const canvas = document.querySelector('canvas');
+    if (canvas) {
+      const link = document.createElement('a');
+      link.download = `world-capture-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
+      console.log('Canvas captured successfully');
+    } else {
+      console.error('Canvas not found for capture');
+    }
+  }
+
+  function handleExportWorld() {
+    // World configuration export
+    const exportData = {
+      configuration,
+      clusterSeparation,
+      animationSpeed,
+      exportedAt: new Date().toISOString()
+    };
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+      type: 'application/json'
+    });
+    
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `world-export-${Date.now()}.json`;
+    link.click();
+    
+    URL.revokeObjectURL(link.href);
+    console.log('World configuration exported successfully');
+  }
+
+  // Debug: Verify functions exist at render time
+  console.log('ConfigPanel render - handleCapture type:', typeof handleCapture);
+  console.log('ConfigPanel render - handleExportWorld type:', typeof handleExportWorld);
+
   return (
     <div className={`fixed top-4 right-4 z-50 transition-all duration-300 ${
       isConfigPanelOpen ? 'translate-x-0' : 'translate-x-full'
@@ -137,22 +183,38 @@ export const ConfigPanel: React.FC = () => {
         
         <CardContent className="space-y-4">
           {/* Action Buttons */}
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Button 
               onClick={handleFreezeWorld}
-              className="flex-1 bg-blue-600 hover:bg-blue-700"
+              className="bg-blue-600 hover:bg-blue-700 text-sm"
               disabled={configuration.frozen}
             >
-              <Snowflake className="w-4 h-4 mr-2" />
-              {configuration.frozen ? 'Frozen' : 'Snowflake'}
+              <Snowflake className="w-4 h-4 mr-1" />
+              {configuration.frozen ? 'Frozen' : 'Freeze'}
             </Button>
             <Button 
               onClick={generateNewWorld}
               variant="outline"
-              className="flex-1"
+              className="text-sm border-white/20 text-white hover:bg-white/10"
             >
-              <Shuffle className="w-4 h-4 mr-2" />
+              <Shuffle className="w-4 h-4 mr-1" />
               New World
+            </Button>
+            <Button 
+              onClick={handleCapture}
+              variant="outline"
+              className="text-sm border-white/20 text-white hover:bg-white/10"
+            >
+              <Camera className="w-4 h-4 mr-1" />
+              Capture
+            </Button>
+            <Button 
+              onClick={handleExportWorld}
+              variant="outline"
+              className="text-sm border-white/20 text-white hover:bg-white/10"
+            >
+              <Download className="w-4 h-4 mr-1" />
+              Export
             </Button>
           </div>
 
@@ -164,7 +226,7 @@ export const ConfigPanel: React.FC = () => {
             </CollapsibleTrigger>
             <CollapsibleContent className="p-2 space-y-3">
               <div>
-                <Label className="text-white">Page Padding (%)</Label>
+                <Label className="text-white">World Scale (%)</Label>
                 <Slider
                   value={[configuration.extension.generalParameters.pagePaddingPercent]}
                   onValueChange={([value]) => updateGeneralParameters({ pagePaddingPercent: value })}
@@ -174,7 +236,41 @@ export const ConfigPanel: React.FC = () => {
                   className="mt-2"
                 />
                 <span className="text-sm text-gray-300">
-                  {configuration.extension.generalParameters.pagePaddingPercent}%
+                  {configuration.extension.generalParameters.pagePaddingPercent}% scale
+                </span>
+              </div>
+              
+              <div>
+                <Label className="text-white">Cluster Separation</Label>
+                <Slider
+                  value={[clusterSeparation]}
+                  onValueChange={([value]) => {
+                    setClusterSeparation(value);
+                    // Trigger circular regeneration when separation changes
+                    setTimeout(() => regenerateWithCircularClusters(), 100);
+                  }}
+                  min={5}
+                  max={50}
+                  step={1}
+                  className="mt-2"
+                />
+                <span className="text-sm text-gray-300">
+                  {clusterSeparation} units - Distance between cluster centers
+                </span>
+              </div>
+              
+              <div>
+                <Label className="text-white">Animation Speed</Label>
+                <Slider
+                  value={[animationSpeed]}
+                  onValueChange={([value]) => setAnimationSpeed(value)}
+                  min={0.1}
+                  max={3}
+                  step={0.1}
+                  className="mt-2"
+                />
+                <span className="text-sm text-gray-300">
+                  {animationSpeed.toFixed(1)}x - Liquid plastic animation speed
                 </span>
               </div>
             </CollapsibleContent>
@@ -200,9 +296,11 @@ export const ConfigPanel: React.FC = () => {
                   <Label className="text-white">Level {index + 1} Enabled</Label>
                   <Switch
                     checked={level.levelParameters.enabled}
-                    onCheckedChange={(enabled) => 
-                      updateLevelParameters(index, { enabled })
-                    }
+                    onCheckedChange={(enabled) => {
+                      updateLevelParameters(index, { enabled });
+                      // Trigger circular regeneration when level visibility changes
+                      setTimeout(() => regenerateWithCircularClusters(), 100);
+                    }}
                   />
                 </div>
                 
