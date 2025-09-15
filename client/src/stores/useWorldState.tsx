@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { WorldConfiguration, Extension, Level, Cluster, ClusterParameters, GeneralParameters, LevelParameters } from '../types/WorldTypes';
+import { clusterGenerator, calculateOptimalSeparation } from '../utils/clusterGenerator';
 
 interface WorldState {
   configuration: WorldConfiguration | null;
@@ -8,6 +9,8 @@ interface WorldState {
   selectedLevel: number;
   selectedCluster: string | null;
   isGenerating: boolean;
+  clusterSeparation: number;
+  animationSpeed: number;
   
   // Actions
   setConfiguration: (config: WorldConfiguration) => void;
@@ -20,6 +23,9 @@ interface WorldState {
   freezeWorld: () => void;
   generateNewWorld: () => void;
   setIsGenerating: (generating: boolean) => void;
+  setClusterSeparation: (separation: number) => void;
+  setAnimationSpeed: (speed: number) => void;
+  regenerateWithCircularClusters: () => void;
 }
 
 const createDefaultConfiguration = (): WorldConfiguration => ({
@@ -56,6 +62,8 @@ export const useWorldState = create<WorldState>()(
     selectedLevel: 0,
     selectedCluster: null,
     isGenerating: false,
+    clusterSeparation: 15,
+    animationSpeed: 1,
 
     setConfiguration: (config) => set({ configuration: config }),
 
@@ -154,6 +162,33 @@ export const useWorldState = create<WorldState>()(
       configuration: createDefaultConfiguration()
     })),
 
-    setIsGenerating: (generating) => set({ isGenerating: generating })
+    setIsGenerating: (generating) => set({ isGenerating: generating }),
+
+    setClusterSeparation: (separation: number) => set({ clusterSeparation: separation }),
+
+    setAnimationSpeed: (speed: number) => set({ animationSpeed: speed }),
+
+    regenerateWithCircularClusters: () => set((state) => {
+      if (!state.configuration) return {};
+      
+      const enabledLevels = state.configuration.extension.levels.filter(l => l.levelParameters.enabled);
+      const optimalSeparation = calculateOptimalSeparation(enabledLevels.length, state.clusterSeparation);
+      
+      const updatedLevels = clusterGenerator.generateClustersForEnabledLevels(
+        state.configuration.extension.levels,
+        optimalSeparation
+      );
+
+      return {
+        configuration: {
+          ...state.configuration,
+          extension: {
+            ...state.configuration.extension,
+            levels: updatedLevels
+          },
+          timestamp: Date.now()
+        }
+      };
+    })
   }))
 );

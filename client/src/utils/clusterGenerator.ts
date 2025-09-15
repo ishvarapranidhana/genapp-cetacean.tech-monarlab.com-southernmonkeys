@@ -116,15 +116,19 @@ export class ClusterGenerator {
     return cluster;
   }
 
-  generateClustersForLevel(params: ClusterParameters, count: number, level: number): Cluster[] {
+  generateClustersForLevel(params: ClusterParameters, count: number, level: number, clusterSeparation: number = 15): Cluster[] {
     const clusters: Cluster[] = [];
     
+    if (count === 0) return clusters;
+    
+    // Arrange clusters in a circle around the origin (0, 0, 0)
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2;
-      const radius = 10 + level * 5;
+      const radius = clusterSeparation; // Use clusterSeparation instead of fixed radius
+      
       const centerPos = new THREE.Vector3(
         Math.cos(angle) * radius,
-        level * 2,
+        level * 3, // Better vertical separation
         Math.sin(angle) * radius
       );
       
@@ -133,6 +137,58 @@ export class ClusterGenerator {
     
     return clusters;
   }
+
+  // Generate clusters with dynamic repositioning for enabled levels
+  generateClustersForEnabledLevels(
+    levels: any[], 
+    clusterSeparation: number = 15
+  ): any[] {
+    const enabledLevels = levels.filter(level => level.levelParameters.enabled);
+    const updatedLevels = [...levels];
+    
+    enabledLevels.forEach((level, enabledIndex) => {
+      const levelIndex = levels.findIndex(l => l.uuid === level.uuid);
+      
+      // Distribute enabled levels evenly in a circle
+      const defaultParams = {
+        minProximityBetweenInkexObjects: 2,
+        maxProximityBetweenInkexObjects: 5,
+        minProximityBetweenClusters: 8,
+        maxProximityBetweenClusters: 15,
+        isRotationHomogeneous: false,
+        minObjectsPerCluster: 3,
+        maxObjectsPerCluster: 8,
+        minObjectsPerSubCluster: 1,
+        maxObjectsPerSubCluster: 3
+      };
+      
+      // Generate 3 clusters per enabled level, arranged in circle
+      const clusters = this.generateClustersForLevel(
+        defaultParams,
+        3,
+        enabledIndex,
+        clusterSeparation
+      );
+      
+      updatedLevels[levelIndex] = {
+        ...updatedLevels[levelIndex],
+        clusters
+      };
+    });
+    
+    return updatedLevels;
+  }
 }
 
 export const clusterGenerator = new ClusterGenerator();
+
+// Helper function to calculate optimal cluster separation
+export const calculateOptimalSeparation = (enabledLevels: number, baseRadius: number = 15): number => {
+  if (enabledLevels <= 1) return baseRadius;
+  
+  // Calculate separation to prevent cluster overlap
+  const circumference = 2 * Math.PI * baseRadius;
+  const minSeparation = circumference / (enabledLevels * 3); // 3 clusters per level
+  
+  return Math.max(baseRadius, minSeparation * 1.5); // Add 50% buffer
+};

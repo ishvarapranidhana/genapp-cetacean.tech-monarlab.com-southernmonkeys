@@ -1,6 +1,7 @@
 import React from 'react';
 import { Scene3D } from './components/Scene3D';
 import { ConfigPanel } from './components/ConfigPanel';
+import { DebugPanel } from './components/DebugPanel';
 import { useWorldState } from './stores/useWorldState';
 import '@fontsource/inter';
 
@@ -14,6 +15,9 @@ function App() {
       
       {/* Configuration Panel */}
       <ConfigPanel />
+      
+      {/* Debug Panel */}
+      <DebugPanel />
       
       {/* Panel Toggle Button (when collapsed) */}
       {!isConfigPanelOpen && (
