@@ -1,0 +1,205 @@
+@startuml
+!define RECTANGLE class
+
+
+RECTANGLE Extension {
+
+   +backgroundObject
+   +backgroundLevel
+
+}
+
+RECTANGLE Level {
+    +UUID
+    +name
+}
+
+
+RECTANGLE LevelType {
+    +UUID
+    +name
+}
+
+RECTANGLE Shape {
+    +UUID
+    +hasOutline
+    +outlineMM
+    +colorRGBA
+    +isFilled
+      
+}
+
+RECTANGLE ShapeType {
+    +UUID
+    +name
+   
+}
+
+
+
+RECTANGLE LocalImage {
+    +UUID
+    +type
+    +filename
+    +url_or_path
+    +provider_or_source
+    +license
+}
+
+RECTANGLE SVG {
+    +UUID
+    +type
+    +filename
+    +url_or_path
+    +provider_or_source
+    +license
+}
+
+RECTANGLE APIBasedImage {
+    +UUID
+    +endpoint
+    +api_key
+    +url
+    +timestamp
+}
+
+RECTANGLE LLMBasedImage {
+    +UUID
+    +model
+    +endpoint
+    +prompt
+    +filename
+    +url_or_path
+}
+
+RECTANGLE LocalImageType {
+    +UUID
+    
+    
+}
+
+RECTANGLE SVGType {
+    +UUID
+    
+    
+    
+}
+
+RECTANGLE APIBasedImageType {
+    +UUID
+  
+}
+
+RECTANGLE LLMBasedImageType {
+    +UUID
+    +model
+    
+ 
+
+}
+
+
+RECTANGLE Cluster {
+    +UUID
+    +name
+    +clusters
+}
+
+RECTANGLE ClusterParameters {
+    
+    
+    +minProximityBetweenInkexObjects
+    +maxProximityBetweenInkexObjects
+    +minProximityBetweenClusters
+    +maxProximityBetweenClusters
+    +isRotationHomogeneus
+    +minObjectsPerCluster
+    +maxObjectsPerCluster
+    +minObjectsPerSubCluster
+    +maxObjectsPerSubCluster
+
+
+}
+
+RECTANGLE GeneralParameters {
+    +pagePaddingPercent
+    
+}
+
+RECTANGLE LevelParameters {
+    +enabled
+    +sourceFolder
+    +llmPrompt
+    +apiRequestkeywords
+
+}
+
+RECTANGLE Circle {
+  
+}
+
+RECTANGLE Square {
+  
+}
+
+RECTANGLE Triangle {
+  
+}
+
+RECTANGLE InkexObject {
+
+
+}
+
+Cluster "n" *-- InkexObject
+
+Cluster *-- ClusterParameters
+
+
+Shape <|-- Circle
+Shape <|-- Square
+Shape <|-- Triangle
+
+ShapeType <|-- CircleType
+ShapeType <|-- SquareType
+ShapeType <|-- TriangleType
+Level "1" *-- LevelType
+
+LevelType <|-- ShapeType
+LevelType <|-- LocalImageType
+LevelType <|-- LLMBasedImageType
+
+LevelType <|-- APIBasedImageType
+LevelType <|-- SVGType
+
+InkexObject <|-- Shape
+InkexObject <|-- LocalImage
+InkexObject <|-- LLMBasedImage
+
+InkexObject <|-- APIBasedImage
+InkexObject <|-- SVG
+
+Level "n" *-- LevelParameters
+
+
+
+ClusterParameters <|-- ShapesClustersParameters
+ClusterParameters <|-- ImagesClusterParameters
+ClusterParameters <|-- APIBasedImageClusterParameters
+ClusterParameters <|-- SVGClusterParameters
+
+Cluster "n" o--> Cluster : "clusters"
+
+Level "1" *-- Cluster
+
+Extension "5" *-- Level
+
+Extension *-- GeneralParameters
+
+Extension o-- Level : "backgroundLevel"
+Extension o-- InkexObject : "backgroundObject"
+
+
+
+@enduml
+

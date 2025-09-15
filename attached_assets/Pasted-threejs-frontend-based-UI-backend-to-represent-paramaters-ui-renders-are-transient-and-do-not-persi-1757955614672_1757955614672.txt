@@ -1,0 +1,18 @@
+threejs frontend based UI backend to represent paramaters, ui renders are transient and do not persist, what persist are the parameters that will form part of a descriptor for very user. web app is a clusters of clusters creator, of images (svg, png, jpg, .webp) and elemental shapes ad trianlges, squares or circles. there are global properties and particular properties, for levels that can be understood as layers. Ui will provide lanes for configuring aspects and render in real time the 3d world updated. to start , first version will provide for circles 2d meshes of threejs, plane color, one ambient light and uniform intensity for all objects that are shown.
+
+Infer ui components, provide 5 levels for clusters of clusters, config panel is semitransparent or above the canvas render, collapsable clicking in border of modal dialog with config parameters. ui objects are base in react components. when user selects to freeze, that world configurations is persisted in backend for further render of an live generative render of a 3d world, to keep evolving from a referenced previous state.
+
+
+Gemini
+OK, here's a plan for how we'll prototype this app. Take a look below and customize as needed, or if you're ready, select Prototype this App.
+
+App Blueprint
+Level Configuration — Define parameters for each of the five levels in the cluster hierarchy, such as number of clusters, proximity rules, and object types.
+Object Type Selection — Choose from circles (initially), squares, triangles, SVGs, local images, API-based images, and LLM-based images for objects within clusters.
+Real-time 3D Rendering — Display a live, interactive 3D view of the generated world, updating as parameters change in the configuration panel. Supports ambient light and uniform object intensity.
+Configuration Panel — Provide a semitransparent, collapsable panel for configuring all parameters. Use React components for UI elements. This panel must expose a field for API key for any InkeXObject with the label 'apiKey'.
+Image Generation
+ — For LLM-based images, generate image content using a generative AI tool based on a prompt that the user configures, which is passed to an image model to be rendered inside a circle, square, triangle.
+World Freezing and Saving — Allow users to 'freeze' the current world configuration and save the descriptor to the backend, which enables a user to be presented with something derived from an underlying and persisting configuration. Also provides the 'llmPrompt' from a source folder to control which configuration objects that make calls to a llm to generate image to work.
+Generative Evolution
+ — When the user modifies the initial parameters, uses the 'model' of a LLMBasedImage element to determine when, if, and how an image in a generated world needs to change. Includes apiRequest keywords when necessary.
